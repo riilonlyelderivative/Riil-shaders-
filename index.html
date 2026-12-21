@@ -3,50 +3,393 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Riil Shaders Catalog</title>
+  <title>Riil Shaders — Minecraft Catalog</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --bg: #0f1115; --card: #181c24; --text: #eef2f7; --muted: #9aa4b2; --accent: #38bdf8; }
+    :root {
+      --bg: #0f1419;
+      --card: #182029;
+      --text: #eef3f8;
+      --muted: #9fb0c3;
+      --accent: #3ecf8e;
+      --danger: #ef4444;
+      --border: #2a3644;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
-    header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid #262c38; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 20px; }
-    input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #2d3545; background: var(--card); color: var(--text); }
-    button.primary { background: var(--accent); color: #061018; font-weight: 600; border: none; cursor: pointer; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; padding: 0 20px 32px; }
-    .card { background: var(--card); border: 1px solid #262c38; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .muted { color: var(--muted); font-size: 0.9rem; }
-    dialog { border: 1px solid #2d3545; border-radius: 12px; background: var(--card); color: var(--text); max-width: 460px; width: 92%; }
-    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    button, input, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    button {
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #072116;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card img {
+      width: 100%;
+      height: 155px;
+      object-fit: cover;
+      background: #0b0f13;
+    }
+    .card-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .card-title { font-weight: 700; font-size: 1.05rem; }
+    .card-desc { color: var(--muted); font-size: 0.9rem; margin: 0; }
+    .actions { display: flex; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+    .actions a {
+      text-decoration: none;
+      background: var(--accent);
+      color: #072116;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    input, textarea {
+      background: #0d1217;
+      color: var(--text);
+      padding: 10px 12px;
+      width: 100%;
+    }
+    .status { font-size: 0.9rem; color: var(--accent); margin-top: 8px; white-space: pre-wrap; }
+    .hidden { display: none; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <strong>Minecraft Shaders Catalog</strong>
-      <div class="muted">Publik bisa lihat &amp; download • Admin upload via Supabase</div>
-    </div>
-    <button id="authBtn" class="primary">Login Google (Admin)</button>
-  </header>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Riil Shaders</h1>
+        <div class="sub">Katalog publik shaders Minecraft</div>
+      </div>
+      <div class="row">
+        <span id="adminBadge" class="sub hidden"></span>
+        <button id="openLoginBtn" class="primary">Login Admin</button>
+        <button id="logoutBtn" class="hidden">Logout</button>
+      </div>
+    </header>
 
-  <section class="controls">
-    <input id="searchInput" type="search" placeholder="Cari shaders..." />
-    <select id="tagFilter">
-      <option value="">Semua tag</option>
-      <option value="realistic">Realistic</option>
-      <option value="low-end">Low-End</option>
-      <option value="vanilla+">Vanilla+</option>
-    </select>
-    <button id="uploadBtn" hidden>Upload Shader</button>
-  </section>
+    <section id="loginBox" class="panel hidden">
+      <h2 style="margin-top:0">Login Admin</h2>
+      <form id="loginForm">
+        <div class="field">
+          <label for="emailInput">Email Admin</label>
+          <input id="emailInput" type="email" required value="Kokougi680@gmail.com" />
+        </div>
+        <div class="field">
+          <label for="passwordInput">Password</label>
+          <input id="passwordInput" type="password" required placeholder="Masukkan sandi admin" />
+        </div>
+        <div class="row">
+          <button type="submit" class="primary">Masuk</button>
+          <button type="button" id="cancelLoginBtn">Batal</button>
+        </div>
+        <div id="loginStatus" class="status"></div>
+      </form>
+    </section>
 
-  <main id="catalog" class="grid"></main>
+    <section id="uploadBox" class="panel hidden">
+      <h2 style="margin-top:0">Upload Shader Baru</h2>
+      <form id="uploadForm">
+        <div class="field">
+          <label for="nameInput">Nama Shader</label>
+          <input id="nameInput" type="text" required placeholder="Contoh: Riil Ultra v1" />
+        </div>
+        <div class="field">
+          <label for="descInput">Deskripsi</label>
+          <textarea id="descInput" rows="2" placeholder="Versi MC, fitur, catatan FPS..."></textarea>
+        </div>
+        <div class="field">
+          <label for="previewInput">Gambar Preview (PNG/JPG/WEBP)</label>
+          <input id="previewInput" type="file" accept="image/*" required />
+        </div>
+        <div class="field">
+          <label for="fileInput">File Shader (.zip / .mcpack)</label>
+          <input id="fileInput" type="file" accept=".zip,.mcpack,application/zip" required />
+        </div>
+        <button type="submit" class="primary" id="uploadBtn">Upload Shader</button>
+        <div id="uploadStatus" class="status"></div>
+      </form>
+    </section>
 
-  <dialog id="detailModal">
-    <h3 id="modalTitle"></h3>
-    <p id="modalDesc" class="muted"></p>
-    <p><a id="modalDownload" href="#" download>Download .zip</a></p>
-    <button id="closeModal">Tutup</button>
-  </dialog>
+    <section>
+      <div id="catalog" class="grid">Memuat shaders...</div>
+    </section>
+  </div>
 
   <script>
-    // G
+    const SUPABASE_URL = "https://asbunvfhvpzzbnffpkgz.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_b3sVSGqWnPCrebKFFP2v3g_U8ADH3B2";
+    const ADMIN_EMAIL = "kokougi680@gmail.com";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const openLoginBtn = document.getElementById("openLoginBtn");
+    const cancelLoginBtn = document.getElementById("cancelLoginBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const loginBox = document.getElementById("loginBox");
+    const loginForm = document.getElementById("loginForm");
+    const loginStatus = document.getElementById("loginStatus");
+    const uploadBox = document.getElementById("uploadBox");
+    const uploadForm = document.getElementById("uploadForm");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const adminBadge = document.getElementById("adminBadge");
+    const catalogEl = document.getElementById("catalog");
+
+    let isAdmin = false;
+
+    function applyAuthUI(session) {
+      const email = session?.user?.email?.toLowerCase() || "";
+      isAdmin = Boolean(session && email === ADMIN_EMAIL);
+
+      if (isAdmin) {
+        loginBox.classList.add("hidden");
+        openLoginBtn.classList.add("hidden");
+        logoutBtn.classList.remove("hidden");
+        uploadBox.classList.remove("hidden");
+        adminBadge.textContent = `Admin: ${session.user.email}`;
+        adminBadge.classList.remove("hidden");
+      } else {
+        logoutBtn.classList.add("hidden");
+        uploadBox.classList.add("hidden");
+        adminBadge.classList.add("hidden");
+        openLoginBtn.classList.remove("hidden");
+      }
+      loadShaders();
+    }
+
+    openLoginBtn.addEventListener("click", () => {
+      loginBox.classList.toggle("hidden");
+      loginStatus.textContent = "";
+    });
+
+    cancelLoginBtn.addEventListener("click", () => {
+      loginBox.classList.add("hidden");
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginStatus.textContent = "Sedang masuk...";
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        loginStatus.textContent = "Gagal login: " + error.message;
+        return;
+      }
+      document.getElementById("passwordInput").value = "";
+      loginStatus.textContent = "Berhasil login!";
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await sb.auth.signOut();
+    });
+
+    function extractStoragePath(publicUrl) {
+      const marker = "/object/public/shaders/";
+      const idx = publicUrl.indexOf(marker);
+      if (idx === -1) return null;
+      return decodeURIComponent(publicUrl.slice(idx + marker.length).split("?")[0]);
+    }
+
+    uploadForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+
+      const uploadBtn = document.getElementById("uploadBtn");
+      uploadBtn.disabled = true;
+      uploadStatus.textContent = "Mengunggah file...";
+
+      try {
+        const name = document.getElementById("nameInput").value.trim();
+        const description = document.getElementById("descInput").value.trim();
+        const previewFile = document.getElementById("previewInput").files[0];
+        const shaderFile = document.getElementById("fileInput").files[0];
+
+        const stamp = Date.now();
+        const safeName = name.toLowerCase().replace(/[^a-z0-9-_]+/g, "-");
+        const previewExt = (previewFile.name.split(".").pop() || "png").toLowerCase();
+        const shaderExt = (shaderFile.name.split(".").pop() || "zip").toLowerCase();
+
+        const previewPath = `previews/${stamp}-${safeName}.${previewExt}`;
+        const shaderPath = `files/${stamp}-${safeName}.${shaderExt}`;
+
+        const pRes = await sb.storage.from("shaders").upload(previewPath, previewFile, { upsert: false });
+        if (pRes.error) throw pRes.error;
+
+        const fRes = await sb.storage.from("shaders").upload(shaderPath, shaderFile, { upsert: false });
+        if (fRes.error) throw fRes.error;
+
+        const preview_url = sb.storage.from("shaders").getPublicUrl(previewPath).data.publicUrl;
+        const file_url = sb.storage.from("shaders").getPublicUrl(shaderPath).data.publicUrl;
+
+        const { error: dbErr } = await sb.from("shaders").insert({
+          name,
+          description,
+          preview_url,
+          file_url
+        });
+        if (dbErr) throw dbErr;
+
+        uploadForm.reset();
+        uploadStatus.textContent = "Shader berhasil diupload!";
+        await loadShaders();
+      } catch (err) {
+        uploadStatus.textContent = "Error: " + (err.message || err);
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    });
+
+    async function deleteShader(item) {
+      if (!isAdmin) return;
+      if (!confirm(`Hapus shader "${item.name}"?`)) return;
+
+      try {
+        const paths = [
+          extractStoragePath(item.preview_url),
+          extractStoragePath(item.file_url)
+        ].filter(Boolean);
+
+        if (paths.length) {
+          await sb.storage.from("shaders").remove(paths);
+        }
+
+        const { error } = await sb.from("shaders").delete().eq("id", item.id);
+        if (error) throw error;
+
+        await loadShaders();
+      } catch (err) {
+        alert("Gagal menghapus: " + (err.message || err));
+      }
+    }
+
+    async function loadShaders() {
+      const { data, error } = await sb
+        .from("shaders")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        catalogEl.textContent = "Gagal memuat katalog: " + error.message;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        catalogEl.textContent = "Belum ada shader yang diupload.";
+        return;
+      }
+
+      catalogEl.innerHTML = "";
+      for (const item of data) {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const img = document.createElement("img");
+        img.src = item.preview_url || "";
+        img.alt = item.name || "Shader preview";
+        card.appendChild(img);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = item.name || "Tanpa Nama";
+        body.appendChild(title);
+
+        const desc = document.createElement("p");
+        desc.className = "card-desc";
+        desc.textContent = item.description || "";
+        body.appendChild(desc);
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        if (item.file_url) {
+          const dl = document.createElement("a");
+          dl.href = item.file_url;
+          dl.target = "_blank";
+          dl.rel = "noopener";
+          dl.textContent = "Download";
+          actions.appendChild(dl);
+        }
+
+        if (isAdmin) {
+          const delBtn = document.createElement("button");
+          delBtn.className = "danger";
+          delBtn.textContent = "Hapus";
+          delBtn.addEventListener("click", () => deleteShader(item));
+          actions.appendChild(delBtn);
+        }
+
+        body.appendChild(actions);
+        card.appendChild(body);
+        catalogEl.appendChild(card);
+      }
+    }
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      applyAuthUI(session);
+    });
+
+    sb.auth.getSession().then(({ data }) => {
+      applyAuthUI(data.session);
+    });
+  </script>
+</body>
+</html>
